@@ -151,3 +151,31 @@ def test_closed_stdout_pipe(argv: list[str], flags: list[str]) -> None:
     finally:
         os.close(write_end)
     assert (result.returncode, result.stderr) == (1, b"")
+
+
+@pytest.mark.parametrize("argv", [["parse", "1s"], ["humanize", "1s"], ["--version"]])
+@pytest.mark.parametrize("operation", ["write", "flush"])
+@pytest.mark.parametrize("error_number", [22, 28, 5])
+def test_output_without_descriptor_preserves_original_error(
+    monkeypatch: pytest.MonkeyPatch, argv: list[str], operation: str, error_number: int
+) -> None:
+    import io
+    import sys
+
+    error = OSError(error_number, "test write failure")
+
+    class Output(io.StringIO):
+        def write(self, text: str, /) -> int:
+            if operation == "write":
+                raise error
+            return super().write(text)
+
+        def flush(self) -> None:
+            if operation == "flush":
+                raise error
+            super().flush()
+
+    monkeypatch.setattr(sys, "stdout", Output())
+    with pytest.raises(OSError) as caught:
+        main(argv)
+    assert caught.value is error
