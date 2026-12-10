@@ -103,9 +103,10 @@ Python makes you choose one direction or a kitchen sink:
 the parser and the formatter, so a value survives the round trip, and it is fully typed,
 `py.typed`, zero-dependency and runs on Python 3.10+. Three output styles cover the common
 shapes: `token` (`1d 4h 30m`), `compact` (`1d4h30m`) and `clock` (`HH:MM:SS`), and clock
-text is accepted on input as well. On top of that it speaks the formats that Go,
-ISO 8601, systemd and Prometheus emit, exactly, so a value can move between a Go config,
-a systemd unit and a Prometheus rule without drifting.
+text is accepted on input as well. The nanosecond API converts between the documented subsets of Go, ISO 8601,
+systemd and Prometheus without losing precision when the target can represent the
+value. See the [dialect guide](https://github.com/JaviLianes8/durospan/blob/main/GUIDE.md)
+for limits and the systemd nanosecond extension.
 
 ## License
 

@@ -50,6 +50,10 @@ Formatting matches `Duration.String`: `0s`, `1ns`, `1.1µs`, `2.2ms`, `4m5s`, `1
 
 ### iso8601
 
+This dialect covers the duration forms described below, not every ISO 8601 form.
+The W3C XML Schema duration grammar is a source for the overlapping lexical subset,
+not a copy of the ISO standard.
+
 `[+-]PnYnMnDTnHnMnS` or `[+-]PnW`. The decimal mark may be `.` or `,`, and only the last
 field may carry a fraction. Weeks stand alone. Days are exact 24 hour days.
 
@@ -65,16 +69,19 @@ Formatting writes days, hours, minutes and seconds: `PT0S`, `PT1H30M`, `P1DT12H`
 
 ### systemd
 
-The units of `systemd.time(7)`: `usec us µs`, `msec ms`, `seconds second sec s`,
+Common units from `systemd.time(7)`: `usec us µs`, `msec ms`, `seconds second sec s`,
 `minutes minute min m`, `hours hour hr h`, `days day d`, `weeks week w`,
-`months month M`, `years year y`, plus `nsec ns`. Case matters (`M` is a month), spaces
+`months month M`, `years year y`, plus durospan's nanosecond units `nsec ns`. Case matters (`M` is a month), spaces
 may appear anywhere between tokens, a bare number is seconds and repeated units add up.
 A year is 365.25 days and a month a twelfth of a year (2629800 seconds), the values in
 `src/basic/time-util.h`. `infinity` is refused, since it is not a finite span.
 
 Formatting uses the unit table of `format_timespan`: `0`, `1min 30s`, `1y 1us`. One
 difference: systemd writes a remainder under a minute in dot notation (`1.5s`), while
-`durospan` keeps whole units (`1s 500ms`); systemd parses both to the same value.
+`durospan` keeps whole units (`1s 500ms`). The examples use the tested microsecond
+subset shared with `systemd-analyze timespan`. Do not assume CLI equivalence below
+one microsecond: durospan accepts `20nsec` and reads `0.0000005s` as 500 ns, while
+`systemd-analyze` 259.9 rejects the former and reports 0 us for the latter.
 
 ### prometheus
 
