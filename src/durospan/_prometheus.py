@@ -42,7 +42,7 @@ def parse(text: str) -> int:
         if count is not None:
             total += int(count) * size
             if total > INT64_MAX:
-                raise DurationRangeError(f"duration out of range: {text!r}", text=text)
+                raise DurationRangeError("duration out of range", text=text)
     return total
 
 
@@ -55,13 +55,11 @@ def _locate(text: str) -> DurationSyntaxError:
         if not unit and text[match.end() : match.end() + 1] == ".":
             return syntax_error("only whole numbers are allowed", text, match.end(), ".")
         if unit not in _SIZE:
-            label = "missing unit" if not unit else f"unknown unit {unit!r}"
+            label = "missing unit" if not unit else "unknown unit"
             return syntax_error(label, text, match.start(2), unit or match.group(1))
         rank = [symbol for symbol, _ in _UNITS].index(unit)
         if rank <= last:
-            return syntax_error(
-                f"unit {unit!r} repeated or out of order", text, match.start(2), unit
-            )
+            return syntax_error("unit repeated or out of order", text, match.start(2), unit)
         last, pos = rank, match.end()
     return syntax_error("invalid Prometheus duration", text, 0, text)
 
@@ -69,9 +67,9 @@ def _locate(text: str) -> DurationSyntaxError:
 def format(ns: int) -> str:
     """Render nanoseconds like Prometheus's ``Duration.String`` (``2w``, ``23d1h``, ``0s``)."""
     if ns < 0:
-        raise DurationRangeError(f"Prometheus durations cannot be negative: {ns} ns")
+        raise DurationRangeError("Prometheus durations cannot be negative")
     if ns % MS:
-        raise DurationRangeError(f"Prometheus durations have millisecond precision: {ns} ns")
+        raise DurationRangeError("Prometheus durations have millisecond precision")
     if ns == 0:
         return "0s"
     parts = []

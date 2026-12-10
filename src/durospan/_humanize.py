@@ -50,7 +50,7 @@ def humanize(
     ns = from_timedelta(value) if isinstance(value, timedelta) else _checked_int(value)
     top, bottom = _bounds(largest, smallest)
     if precision is not None and precision < 1:
-        raise DurationError(f"precision must be at least 1, got {precision}")
+        raise DurationError("precision must be at least 1")
     magnitude = abs(ns)
     last = bottom
     if precision is not None:
@@ -73,17 +73,17 @@ def humanize(
 
 def _checked_int(value: object) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
-        raise DurationError(f"expected integer nanoseconds or a timedelta, got {value!r}")
+        raise DurationError("expected integer nanoseconds or a timedelta")
     return value
 
 
 def _bounds(largest: str, smallest: str) -> tuple[int, int]:
     for label, unit in (("largest", largest), ("smallest", smallest)):
         if unit not in _INDEX:
-            raise DurationError(f"unknown {label} unit {unit!r}; use one of {', '.join(_INDEX)}")
+            raise DurationError(f"unknown {label} unit; use one of {', '.join(_INDEX)}")
     top, bottom = _INDEX[largest], _INDEX[smallest]
     if top > bottom:
-        raise DurationError(f"largest unit {largest!r} is smaller than smallest {smallest!r}")
+        raise DurationError("largest unit is smaller than smallest")
     return top, bottom
 
 

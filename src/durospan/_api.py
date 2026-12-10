@@ -35,7 +35,7 @@ _FORMATTERS: dict[str, Callable[[int], str]] = {
 
 def _check_dialect(dialect: str) -> None:
     if dialect not in _FORMATTERS:
-        raise DurationError(f"unknown dialect {dialect!r}; choose one of {', '.join(DIALECTS)}")
+        raise DurationError(f"unknown dialect; choose one of {', '.join(DIALECTS)}")
 
 
 def parse_ns(text: str, *, dialect: Dialect = "human", reference: Reference | None = None) -> int:
@@ -57,9 +57,9 @@ def parse_ns(text: str, *, dialect: Dialect = "human", reference: Reference | No
     """
     _check_dialect(dialect)
     if not isinstance(text, str):
-        raise DurationError(f"expected text, got {type(text).__name__}")
+        raise DurationError("expected text")
     if reference is not None and not isinstance(reference, date):
-        raise DurationError(f"reference must be a date or datetime, got {reference!r}")
+        raise DurationError("reference must be a date or datetime")
     check_length(text)
     if dialect == "go":
         return _go.parse(text)
@@ -132,5 +132,5 @@ def _as_ns(value: int | timedelta) -> int:
     if isinstance(value, timedelta):
         return from_timedelta(value)
     if isinstance(value, bool) or not isinstance(value, int):
-        raise DurationError(f"expected integer nanoseconds or a timedelta, got {value!r}")
+        raise DurationError("expected integer nanoseconds or a timedelta")
     return value

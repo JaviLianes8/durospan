@@ -26,7 +26,7 @@ _ORDER = ("W", "Y", "M", "D", "h", "m", "s")
 
 
 def _bad(text: str, message: str = "invalid ISO 8601 duration") -> DurationSyntaxError:
-    return DurationSyntaxError(f"{message}: {text!r}", text=text, position=0, token=text)
+    return DurationSyntaxError(message, text=text, position=0, token=text)
 
 
 def parse(text: str, reference: Reference | None = None) -> int:
@@ -76,7 +76,7 @@ def _calendar_part(
         key = "Y" if "Y" in fields else "M"
         token = fields[key] + key
         raise AmbiguousDurationError(
-            f"years and months have no fixed length; pass reference= to resolve {text!r}",
+            "years and months have no fixed length; pass reference= to resolve them",
             text=text,
             position=match.start(key),
             token=token,
@@ -92,7 +92,7 @@ def add_months(day: date, months: int) -> date:
     index = day.year * 12 + day.month - 1 + months
     year, month = divmod(index, 12)
     if not 1 <= year <= 9999:
-        raise DurationRangeError(f"calendar arithmetic leaves the year range: {year}")
+        raise DurationRangeError("calendar arithmetic leaves the year range")
     last = calendar.monthrange(year, month + 1)[1]
     return date(year, month + 1, min(day.day, last))
 

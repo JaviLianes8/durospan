@@ -22,7 +22,7 @@ def test_syntax_errors_point_at_the_bad_token() -> None:
         durospan.parse_ns("1h 30x")
     error = info.value
     assert (error.text, error.position, error.token) == ("1h 30x", 5, "x")
-    assert error.explain().splitlines()[-1] == "       ^"
+    assert error.explain() == "unknown unit at position 5"
 
 
 def test_go_unknown_unit_points_at_the_unit() -> None:
@@ -140,3 +140,13 @@ def test_find_rejects_non_text() -> None:
 
 def test_duration_error_can_still_be_raised_bare() -> None:
     assert str(durospan.DurationError()) == ""
+
+
+@pytest.mark.parametrize("dialect", durospan.DIALECTS)
+@pytest.mark.parametrize("suffix", ["private", "private" * 400])
+def test_bad_input_is_not_printed(dialect: durospan.Dialect, suffix: str) -> None:
+    with pytest.raises(durospan.DurationError) as caught:
+        durospan.parse_ns("1" + suffix, dialect=dialect)
+    for diagnostic in (str(caught.value), caught.value.explain()):
+        assert "private" not in diagnostic
+        assert len(diagnostic) < 160

@@ -68,7 +68,7 @@ durospan.find_durations("retry in 5 minutes, give up after 2 h 30 min")
 Dialects: `human`, `go` (`time.ParseDuration` and `Duration.String`, bit for bit),
 `iso8601`, `systemd` (`systemd.time(7)`) and `prometheus` (`model.ParseDuration`). Errors
 are typed (`DurationSyntaxError`, `DurationRangeError`, `AmbiguousDurationError`) and
-carry the position of the bad token; `explain()` draws a caret under it.
+carry the position of the bad token; `explain()` returns the diagnostic without echoing the input.
 
 ## Command line
 

@@ -19,7 +19,7 @@ def format(seconds: float, *, style: Style = "token") -> str:
         return _tokens(value, separator=" ")
     if style == "compact":
         return _tokens(value, separator="")
-    raise DurationError(f"unknown style {style!r}")
+    raise DurationError("unknown style")
 
 
 def format_timedelta(delta: timedelta, *, style: Style = "token") -> str:
@@ -30,9 +30,9 @@ def format_timedelta(delta: timedelta, *, style: Style = "token") -> str:
 def _finite_non_negative(seconds: float) -> float:
     value = float(seconds)
     if math.isnan(value) or math.isinf(value):
-        raise DurationError(f"not a finite duration: {seconds!r}")
+        raise DurationError("not a finite duration")
     if value < 0:
-        raise DurationError(f"negative duration: {seconds!r}")
+        raise DurationError("negative duration")
     return value
 
 

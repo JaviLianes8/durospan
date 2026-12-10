@@ -44,7 +44,7 @@ def scaled(whole: str, fraction: str, unit: int) -> int:
 def check_range(ns: int, text: str, low: int, high: int) -> int:
     """Return ``ns`` unchanged, or raise when it falls outside ``[low, high]``."""
     if ns < low or ns > high:
-        raise DurationRangeError(f"duration out of range: {text!r}", text=text)
+        raise DurationRangeError("duration out of range", text=text)
     return ns
 
 
@@ -58,12 +58,12 @@ def to_timedelta(ns: int) -> timedelta:
     micros, rest = divmod(ns, US)
     if rest:
         raise DurationRangeError(
-            f"{ns} ns has a sub-microsecond part that timedelta cannot hold; use parse_ns"
+            "duration has a sub-microsecond part that timedelta cannot hold; use parse_ns"
         )
     try:
         return timedelta(microseconds=micros)
     except OverflowError as exc:
-        raise DurationRangeError(f"{ns} ns is outside the timedelta range") from exc
+        raise DurationRangeError("duration is outside the timedelta range") from exc
 
 
 def from_timedelta(delta: timedelta) -> int:

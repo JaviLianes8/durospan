@@ -27,21 +27,16 @@ class DurationError(ValueError):
         self.token = token
 
     def explain(self) -> str:
-        """Return the message, plus the input and a caret under the bad token if known.
+        """Return a diagnostic without reproducing the input.
 
         >>> import durospan
         >>> try:
         ...     durospan.parse_ns("1h 30x")
         ... except durospan.DurationError as exc:
         ...     print(exc.explain())
-        unknown unit 'x' at position 5 in '1h 30x'
-          1h 30x
-               ^
+        unknown unit at position 5
         """
-        if self.text is None or self.position is None:
-            return self.message
-        width = max(1, len(self.token or ""))
-        return f"{self.message}\n  {self.text}\n  {' ' * self.position}{'^' * width}"
+        return self.message
 
 
 class DurationSyntaxError(DurationError):
@@ -62,5 +57,5 @@ class AmbiguousDurationError(DurationError):
 
 def syntax_error(message: str, text: str, position: int, token: str) -> DurationSyntaxError:
     """Build a syntax error whose message names the token and its position."""
-    full = f"{message} at position {position} in {text!r}"
+    full = f"{message} at position {position}"
     return DurationSyntaxError(full, text=text, position=position, token=token)

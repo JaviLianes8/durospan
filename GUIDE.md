@@ -132,12 +132,10 @@ All errors derive from `DurationError`, a `ValueError`:
 - `AmbiguousDurationError`: years or months without a reference date.
 
 When the location is known, `text`, `position` and `token` are set and `explain()`
-draws a caret under the token:
+returns a diagnostic without repeating the input:
 
 ```
-unknown unit 'x' at position 5 in '1h 30x'
-  1h 30x
-       ^
+unknown unit at position 5
 ```
 
 ## Command line
@@ -151,7 +149,7 @@ durospan find app.log --dialect go                   # start, end, ns, text per 
 durospan parse --dialect go -- -1.5h                 # "--" before a leading minus
 ```
 
-Errors go to stderr with the caret diagram and the exit status is 1. `python -m durospan`
+Errors go to stderr without echoing the input and the exit status is 1. `python -m durospan`
 works too.
 
 ## Sources

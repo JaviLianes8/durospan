@@ -27,7 +27,7 @@ EPILOG = """examples:
   echo "retry in 5 minutes" | durospan find      # 9  18  300000000000  5 minutes
 
 dialects: human (default), go, iso8601, systemd, prometheus
-errors are printed to stderr with a caret under the bad token; the exit status is 1."""
+errors are printed to stderr without repeating the input; the exit status is 1."""
 
 _SCALE = {"ns": 0, "us": -3, "ms": -6, "s": -9}
 
@@ -35,7 +35,8 @@ _SCALE = {"ns": 0, "us": -3, "ms": -6, "s": -9}
 class _Parser(argparse.ArgumentParser):
     def error(self, message: str) -> NoReturn:
         self.print_usage(sys.stderr)
-        self.exit(1, f"{self.prog}: error: {message}\n")
+        reason = "invalid choice" if "invalid choice:" in message else "invalid arguments"
+        self.exit(1, f"{self.prog}: error: {reason}; see --help\n")
 
 
 def _reference(value: str) -> date:
@@ -45,7 +46,7 @@ def _reference(value: str) -> date:
         cleaned = value[:-1] + "+00:00" if value.endswith(("Z", "z")) else value
         return datetime.fromisoformat(cleaned.replace(" ", "T", 1))
     except ValueError as exc:
-        raise argparse.ArgumentTypeError(f"not an ISO date: {value!r}") from exc
+        raise argparse.ArgumentTypeError("not an ISO date") from exc
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -150,8 +151,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     except DurationError as exc:
         print(f"durospan: error: {exc.explain()}", file=sys.stderr)
         return 1
-    except OSError as exc:
-        print(f"durospan: error: {exc}", file=sys.stderr)
+    except OSError:
+        print("durospan: error: could not read input", file=sys.stderr)
         return 1
     for line in lines:
         print(line)

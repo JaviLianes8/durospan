@@ -27,12 +27,12 @@ _MASK = (1 << 64) - 1
 
 def _invalid(text: str, position: int = 0, token: str = "") -> DurationSyntaxError:
     return DurationSyntaxError(
-        f"invalid duration {text!r}", text=text, position=position, token=token or text
+        "invalid duration", text=text, position=position, token=token or text
     )
 
 
 def _overflow(text: str) -> DurationRangeError:
-    return DurationRangeError(f"invalid duration {text!r}: out of int64 range", text=text)
+    return DurationRangeError("invalid duration: out of int64 range", text=text)
 
 
 def _leading_int(s: str, i: int) -> tuple[int, int, bool]:
@@ -91,12 +91,12 @@ def parse(text: str) -> int:
         symbol = s[unit_start:i]
         if not symbol:
             raise DurationSyntaxError(
-                f"missing unit in duration {text!r}", text=text, position=start, token=s[start:i]
+                "missing unit in duration", text=text, position=start, token=s[start:i]
             )
         unit = UNITS.get(symbol)
         if unit is None:
             raise DurationSyntaxError(
-                f"unknown unit {symbol!r} in duration {text!r}",
+                "unknown unit",
                 text=text,
                 position=unit_start,
                 token=symbol,

@@ -57,11 +57,11 @@ def test_find_reads_a_file(capsys: pytest.CaptureFixture[str], tmp_path: Path) -
     assert [line.split("\t")[3] for line in out.splitlines()] == ["1.5s", "300ms"]
 
 
-def test_bad_duration_goes_to_stderr_with_a_caret(capsys: pytest.CaptureFixture[str]) -> None:
+def test_bad_duration_goes_to_stderr_with_an_offset(capsys: pytest.CaptureFixture[str]) -> None:
     code, out, err = _run(capsys, "parse", "1h 30x")
     assert (code, out) == (1, "")
-    assert "unknown unit 'x'" in err
-    assert err.rstrip().endswith("^")
+    assert "unknown unit" in err
+    assert err.rstrip().endswith("at position 5")
 
 
 def test_missing_file_is_an_error(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:

@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 - The duration parser and formatter use integer nanoseconds in the Go, ISO 8601,
   systemd, Prometheus and human dialects. The 0.2.2 import names remain available.
 
+- Error messages no longer echo input or draw a caret. Code that needs to highlight
+  a field can still use the exception’s text, token and zero-based position.
+
 ## [0.2.2]
 
 ### Changed

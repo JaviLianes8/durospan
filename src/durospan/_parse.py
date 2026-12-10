@@ -41,7 +41,7 @@ def parse_timedelta(
     try:
         return timedelta(seconds=parse(text))
     except OverflowError as exc:
-        raise DurationError(f"duration out of range: {text!r}") from exc
+        raise DurationError("duration out of range") from exc
 
 
 def _parse_tokens(text: str) -> float:
@@ -54,31 +54,31 @@ def _parse_tokens(text: str) -> float:
         symbol = match.group(2).lower()
         size = SECONDS_BY_UNIT.get(symbol)
         if size is None:
-            raise DurationError(f"unknown unit {symbol!r} in {text!r}")
+            raise DurationError("unknown unit")
         if symbol in seen:
-            raise DurationError(f"unit {symbol!r} repeated in {text!r}")
+            raise DurationError("unit repeated")
         seen.add(symbol)
         total += float(match.group(1)) * size
         position = match.end()
     if position != len(text) or not seen:
-        raise DurationError(f"cannot parse duration {text!r}")
+        raise DurationError("cannot parse duration")
     return total
 
 
 def _parse_clock(text: str) -> float:
     parts = text.split(":")
     if len(parts) not in (2, 3):
-        raise DurationError(f"cannot parse clock duration {text!r}")
+        raise DurationError("cannot parse clock duration")
     *lead, last = parts
     total = 0.0
     for field in lead:
         if not field.isdigit():
-            raise DurationError(f"cannot parse clock duration {text!r}")
+            raise DurationError("cannot parse clock duration")
         total = total * 60 + int(field)
     try:
         seconds = float(last)
     except ValueError as exc:
-        raise DurationError(f"cannot parse clock duration {text!r}") from exc
+        raise DurationError("cannot parse clock duration") from exc
     if seconds < 0:
-        raise DurationError(f"negative seconds in {text!r}")
+        raise DurationError("negative seconds")
     return total * 60 + seconds
