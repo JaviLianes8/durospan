@@ -100,7 +100,7 @@ Python makes you choose one direction or a kitchen sink:
 - `pydura` does both with nanosecond precision, but it requires Python 3.14+.
 
 `durospan` is the small, focused piece in the middle: one shared unit table drives both
-the parser and the formatter, so a value survives the round trip, and it is fully typed,
+the parser and formatter. The package is fully typed,
 `py.typed`, zero-dependency and runs on Python 3.10+. Three output styles cover the common
 shapes: `token` (`1d 4h 30m`), `compact` (`1d4h30m`) and `clock` (`HH:MM:SS`), and clock
 text is accepted on input as well. The nanosecond API converts between the documented subsets of Go, ISO 8601,

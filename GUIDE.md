@@ -18,7 +18,9 @@ exactly. Use:
 Fractions finer than a nanosecond truncate toward zero, which is what Go does.
 
 The 0.1.0 functions `parse`, `parse_timedelta` (without `dialect`), `format` and
-`format_timedelta` are unchanged and keep their float-based grammar.
+`format_timedelta` keep their float-based interfaces and ordinary grammar. The legacy
+parser now rejects non-string inputs, inputs longer than 4096 characters and
+non-finite results.
 
 ## Dialects
 
@@ -31,8 +33,8 @@ The 0.1.0 functions `parse`, `parse_timedelta` (without `dialect`), `format` and
 | `prometheus` | `1w2d`, `90s`, `324ms` | `2w`, `23d1h` | no | int64 ns |
 
 Each parser follows the documented subset below (numbers are ASCII digits only), and
-`parse_ns(format_duration(x))` equals `x` in every dialect for every value inside that
-dialect's range; `format_duration` refuses values outside it.
+`parse_ns(format_duration(x))` equals `x` for every value that the selected dialect can
+represent. Formatting rejects out-of-range values and unsupported precision.
 
 ### go
 
