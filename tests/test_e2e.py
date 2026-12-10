@@ -82,7 +82,7 @@ def test_the_installed_script_reports_errors_on_stderr(installed: Path) -> None:
 
 def test_the_installed_script_has_help_and_version(installed: Path) -> None:
     assert "examples:" in _run(installed, "--help").stdout
-    assert _run(installed, "--version").stdout.startswith("durospan 0.")
+    assert _run(installed, "--version").stdout.strip() == "durospan 1.0.0"
 
 
 def test_the_installed_package_is_the_wheel_not_the_checkout(installed: Path) -> None:
