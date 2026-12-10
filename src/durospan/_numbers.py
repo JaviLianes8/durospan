@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from decimal import Decimal
 
 from ._errors import DurationRangeError
 
@@ -37,18 +38,23 @@ def scaled(whole: str, fraction: str, unit: int) -> int:
     """Return ``whole.fraction`` units in nanoseconds, truncating toward zero, exactly."""
     digits = len(fraction)
     scale: int = 10**digits
-    numerator = int(whole or "0") * scale + int(fraction or "0")
+    numerator = decimal_integer(whole or "0") * scale + decimal_integer(fraction or "0")
     return numerator * unit // scale
 
 
-def check_range(ns: int, text: str, low: int, high: int) -> int:
+def decimal_integer(digits: str) -> int:
+    """Read validated decimal digits without depending on the Python integer conversion limit."""
+    return int(Decimal(digits))
+
+
+def check_range(ns: int, text: str | None, low: int, high: int) -> int:
     """Return ``ns`` unchanged, or raise when it falls outside ``[low, high]``."""
     if ns < low or ns > high:
-        raise DurationRangeError(f"duration out of range: {text!r}", text=text)
+        raise DurationRangeError("duration out of range", text=text)
     return ns
 
 
-def check_timedelta_range(ns: int, text: str) -> int:
+def check_timedelta_range(ns: int, text: str | None) -> int:
     """Keep a value inside what ``datetime.timedelta`` can represent."""
     return check_range(ns, text, TIMEDELTA_MIN_NS, TIMEDELTA_MAX_NS)
 
@@ -58,12 +64,12 @@ def to_timedelta(ns: int) -> timedelta:
     micros, rest = divmod(ns, US)
     if rest:
         raise DurationRangeError(
-            f"{ns} ns has a sub-microsecond part that timedelta cannot hold; use parse_ns"
+            "duration has a sub-microsecond part that timedelta cannot hold; use parse_ns"
         )
     try:
         return timedelta(microseconds=micros)
     except OverflowError as exc:
-        raise DurationRangeError(f"{ns} ns is outside the timedelta range") from exc
+        raise DurationRangeError("duration is outside the timedelta range") from exc
 
 
 def from_timedelta(delta: timedelta) -> int:

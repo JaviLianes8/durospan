@@ -41,7 +41,7 @@ def scan(text: str, grammar: Grammar, start: int = 0) -> int:
         number, unit = match.group(1), match.group(2)
         size, key = _unit_size(text, grammar, match, unit)
         if key in seen and not grammar.repeats:
-            raise syntax_error(f"unit {unit!r} repeated", text, match.start(2), unit or "")
+            raise syntax_error("unit repeated", text, match.start(2), unit or "")
         seen.add(key)
         whole, _, frac = number.partition(".")
         total += scaled(whole, frac, size)
@@ -59,15 +59,14 @@ def _unit_size(
     key = unit if grammar.case_sensitive else unit.lower()
     if key in grammar.ambiguous:
         raise AmbiguousDurationError(
-            f"{unit!r} has no fixed length in the {grammar.name} dialect"
-            f" at position {match.start(2)} in {text!r}",
+            f"unit has no fixed length in the {grammar.name} dialect at position {match.start(2)}",
             text=text,
             position=match.start(2),
             token=unit,
         )
     size = grammar.units.get(key)
     if size is None:
-        raise syntax_error(f"unknown unit {unit!r}", text, match.start(2), unit)
+        raise syntax_error("unknown unit", text, match.start(2), unit)
     return size, key
 
 

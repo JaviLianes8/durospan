@@ -67,3 +67,14 @@ def test_dialects_lists_every_dialect() -> None:
 def test_the_original_float_api_is_unchanged() -> None:
     assert durospan.parse("1d 4h30m") == 102600.0
     assert durospan.format(102600) == "1d 4h 30m"
+
+
+def test_parse_seconds_does_not_use_decimal_context_precision() -> None:
+    from decimal import Decimal, localcontext
+
+    with localcontext() as context:
+        context.prec = 4
+        expected = Decimal("-12.345678901")
+        assert durospan.parse_seconds("-12.345678901s", dialect="go") == expected
+        assert context.prec == 4
+        assert not any(context.flags.values())

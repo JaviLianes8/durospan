@@ -5,9 +5,10 @@ README has the short tour.
 
 ## The model: integer nanoseconds
 
-Every dialect parses into an exact `int` count of nanoseconds and formats from one.
-Nothing goes through `float`, so `9007199254740993ns` (2**53 + 1) and `0.1s` come back
-exactly. Use:
+Every dialect returns a count of nanoseconds as an integer, and the formatter starts
+from an integer without converting it to a float. The Go parser keeps a float64 step
+for fractional components to match Go. See the Go section below for where that can
+affect the result. Use:
 
 - `parse_ns(text, dialect=...)` for the exact integer,
 - `parse_seconds(text, dialect=...)` for an exact `Decimal` of seconds,
@@ -18,7 +19,9 @@ exactly. Use:
 Fractions finer than a nanosecond truncate toward zero, which is what Go does.
 
 The 0.1.0 functions `parse`, `parse_timedelta` (without `dialect`), `format` and
-`format_timedelta` are unchanged and keep their float-based grammar.
+`format_timedelta` keep their float-based interfaces and ordinary grammar. The legacy
+parser now rejects non-string inputs, inputs longer than 4096 characters and
+non-finite results.
 
 ## Dialects
 
@@ -30,9 +33,9 @@ The 0.1.0 functions `parse`, `parse_timedelta` (without `dialect`), `format` and
 | `systemd` | `2 h 30 min`, `1week 2days`, `5` | `2h 30min` | no | `timedelta` |
 | `prometheus` | `1w2d`, `90s`, `324ms` | `2w`, `23d1h` | no | int64 ns |
 
-Each parser rejects anything its reference rejects (numbers are ASCII digits only), and
-`parse_ns(format_duration(x))` equals `x` in every dialect for every value inside that
-dialect's range; `format_duration` refuses values outside it.
+Each parser follows the documented subset below (numbers are ASCII digits only), and
+`parse_ns(format_duration(x))` equals `x` for every value that the selected dialect can
+represent. Formatting rejects out-of-range values and unsupported precision.
 
 ### go
 
@@ -50,6 +53,10 @@ Formatting matches `Duration.String`: `0s`, `1ns`, `1.1µs`, `2.2ms`, `4m5s`, `1
 
 ### iso8601
 
+This dialect covers the duration forms described below, not every ISO 8601 form.
+The W3C XML Schema duration grammar is a source for the overlapping lexical subset,
+not a copy of the ISO standard.
+
 `[+-]PnYnMnDTnHnMnS` or `[+-]PnW`. The decimal mark may be `.` or `,`, and only the last
 field may carry a fraction. Weeks stand alone. Days are exact 24 hour days.
 
@@ -65,16 +72,19 @@ Formatting writes days, hours, minutes and seconds: `PT0S`, `PT1H30M`, `P1DT12H`
 
 ### systemd
 
-The units of `systemd.time(7)`: `usec us µs`, `msec ms`, `seconds second sec s`,
+Common units from `systemd.time(7)`: `usec us µs`, `msec ms`, `seconds second sec s`,
 `minutes minute min m`, `hours hour hr h`, `days day d`, `weeks week w`,
-`months month M`, `years year y`, plus `nsec ns`. Case matters (`M` is a month), spaces
+`months month M`, `years year y`, plus durospan's nanosecond units `nsec ns`. Case matters (`M` is a month), spaces
 may appear anywhere between tokens, a bare number is seconds and repeated units add up.
 A year is 365.25 days and a month a twelfth of a year (2629800 seconds), the values in
 `src/basic/time-util.h`. `infinity` is refused, since it is not a finite span.
 
 Formatting uses the unit table of `format_timespan`: `0`, `1min 30s`, `1y 1us`. One
 difference: systemd writes a remainder under a minute in dot notation (`1.5s`), while
-`durospan` keeps whole units (`1s 500ms`); systemd parses both to the same value.
+`durospan` keeps whole units (`1s 500ms`). The examples use the tested microsecond
+subset shared with `systemd-analyze timespan`. Do not assume CLI equivalence below
+one microsecond: durospan accepts `20nsec` and reads `0.0000005s` as 500 ns, while
+`systemd-analyze` 259.9 rejects the former and reports 0 us for the latter.
 
 ### prometheus
 
@@ -95,6 +105,10 @@ month: pick the dialect that matches where the text came from.
 ## Converting
 
 ```python
+from datetime import date
+
+import durospan
+
 durospan.convert("2h45m30.5s", source="go", target="iso8601")  # 'PT2H45M30.5S'
 durospan.convert("P1M", source="iso8601", target="human", reference=date(2023, 2, 1))  # '4w'
 ```
@@ -105,6 +119,10 @@ cannot become a Prometheus duration. Those raise `DurationRangeError`.
 ## Humanizing
 
 ```python
+from datetime import timedelta
+
+import durospan
+
 durospan.humanize(3725 * 10**9)  # '1h 2m 5s'
 durospan.humanize(3725 * 10**9, precision=2)  # '1h 2m'
 durospan.humanize(3725 * 10**9, long=True)  # '1 hour, 2 minutes, 5 seconds'
@@ -132,12 +150,10 @@ All errors derive from `DurationError`, a `ValueError`:
 - `AmbiguousDurationError`: years or months without a reference date.
 
 When the location is known, `text`, `position` and `token` are set and `explain()`
-draws a caret under the token:
+returns a diagnostic without repeating the input:
 
 ```
-unknown unit 'x' at position 5 in '1h 30x'
-  1h 30x
-       ^
+unknown unit at position 5
 ```
 
 ## Command line
@@ -151,8 +167,9 @@ durospan find app.log --dialect go                   # start, end, ns, text per 
 durospan parse --dialect go -- -1.5h                 # "--" before a leading minus
 ```
 
-Errors go to stderr with the caret diagram and the exit status is 1. `python -m durospan`
-works too.
+Errors go to stderr without echoing the input and the exit status is 1. `python -m durospan`
+works too. If the reader closes a stdout pipe before durospan finishes writing,
+durospan exits with status 1 without a traceback.
 
 ## Sources
 

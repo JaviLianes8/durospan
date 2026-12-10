@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-10
+
+- The duration parser and formatter use integer nanoseconds in the Go, ISO 8601,
+  systemd, Prometheus and human dialects. The 0.2.2 import names remain available.
+
+- Error messages no longer echo input or draw a caret. Code that needs to highlight
+  a field can still use the exception’s text, token and zero-based position.
+
+- The legacy parser rejects non-finite results and inputs longer than 4096 characters.
+  Non-string inputs raise DurationError instead of AttributeError.
+- Decimal seconds remain exact regardless of the active decimal context.
+
+- Command output for `--unit ns/us/ms/s` is exact regardless of the Decimal context.
+- The command exits with status 1 and no traceback when its output pipe closes.
+
 ## [0.2.2]
 
 ### Changed
@@ -30,8 +45,8 @@ All notable changes to this project are documented here. The format follows
   its reference grammar (Go's `time.ParseDuration`, ISO 8601 durations, `systemd.time(7)`
   time spans, Prometheus `model.ParseDuration`).
 - `parse_ns` and `parse_seconds`: exact parsing to integer nanoseconds or a `Decimal`.
-- `format_duration`: canonical output per dialect, exact round trip in each one within
-  the dialect's range.
+- `format_duration`: canonical output per dialect, exact round trip for values the selected
+  dialect can represent.
 - `convert`: re-spell a duration from one dialect into another.
 - `humanize`: short or long rendering with precision, rounding and unit bounds.
 - `find_durations` and `DurationMatch`: locate durations in free text.

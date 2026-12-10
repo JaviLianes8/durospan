@@ -66,7 +66,7 @@ def parse(text: str) -> int:
 def format(ns: int) -> str:
     """Render nanoseconds like systemd's ``format_timespan`` (``1min 30s``, ``0``)."""
     if ns < 0:
-        raise DurationRangeError(f"systemd time spans cannot be negative: {ns} ns")
+        raise DurationRangeError("systemd time spans cannot be negative")
     if ns == 0:
         return "0"
     parts = []

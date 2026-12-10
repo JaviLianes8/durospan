@@ -27,29 +27,40 @@ class DurationError(ValueError):
         self.token = token
 
     def explain(self) -> str:
-        """Return the message, plus the input and a caret under the bad token if known.
+        """Return a diagnostic without reproducing the input.
 
         >>> import durospan
         >>> try:
         ...     durospan.parse_ns("1h 30x")
         ... except durospan.DurationError as exc:
         ...     print(exc.explain())
-        unknown unit 'x' at position 5 in '1h 30x'
-          1h 30x
-               ^
+        unknown unit at position 5
         """
-        if self.text is None or self.position is None:
-            return self.message
-        width = max(1, len(self.token or ""))
-        return f"{self.message}\n  {self.text}\n  {' ' * self.position}{'^' * width}"
+        return self.message
 
 
 class DurationSyntaxError(DurationError):
-    """The text does not follow the dialect's grammar (bad unit, junk, missing number)."""
+    """The text does not follow the dialect's grammar.
+
+    >>> import durospan
+    >>> try:
+    ...     durospan.parse_ns("1x")
+    ... except durospan.DurationSyntaxError as exc:
+    ...     print(exc.position)
+    1
+    """
 
 
 class DurationRangeError(DurationError):
-    """The value exists but cannot be held: overflow, input too long, or lost precision."""
+    """The value cannot be held, or the requested precision would be lost.
+
+    >>> import durospan
+    >>> try:
+    ...     durospan.format_duration(1, dialect="prometheus")
+    ... except durospan.DurationRangeError as exc:
+    ...     print(exc)
+    Prometheus durations have millisecond precision
+    """
 
 
 class AmbiguousDurationError(DurationError):
@@ -57,10 +68,17 @@ class AmbiguousDurationError(DurationError):
 
     Pass ``reference=`` (a ``datetime`` or ``date``) to resolve ISO 8601 years and months
     on the calendar; ``durospan`` never assumes a fixed length for them on its own.
+
+    >>> import durospan
+    >>> try:
+    ...     durospan.parse_ns("P1M", dialect="iso8601")
+    ... except durospan.AmbiguousDurationError as exc:
+    ...     print(exc.token)
+    1M
     """
 
 
 def syntax_error(message: str, text: str, position: int, token: str) -> DurationSyntaxError:
     """Build a syntax error whose message names the token and its position."""
-    full = f"{message} at position {position} in {text!r}"
+    full = f"{message} at position {position}"
     return DurationSyntaxError(full, text=text, position=position, token=token)

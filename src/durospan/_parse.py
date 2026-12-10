@@ -2,26 +2,35 @@
 
 from __future__ import annotations
 
+import math
 import re
 from datetime import timedelta
 
 from ._api import Dialect, parse_ns
-from ._errors import DurationError
+from ._errors import DurationError, DurationRangeError
 from ._iso import Reference
-from ._numbers import to_timedelta
+from ._numbers import check_length, to_timedelta
 from ._units import SECONDS_BY_UNIT
 
 _TOKEN = re.compile(r"\s*(\d+(?:\.\d+)?)\s*([a-zA-Z]+)\s*")
 
 
 def parse(text: str) -> float:
-    """Return the seconds described by ``text`` (e.g. ``"1d 4h30m"`` or ``"28:30:00"``)."""
+    """Return the seconds described by ``text``.
+
+    >>> parse("28:30:00")
+    102600.0
+    """
+    if not isinstance(text, str):
+        raise DurationError("expected text")
+    check_length(text)
     cleaned = text.strip()
     if not cleaned:
         raise DurationError("empty duration")
-    if ":" in cleaned:
-        return _parse_clock(cleaned)
-    return _parse_tokens(cleaned)
+    result = _parse_clock(cleaned) if ":" in cleaned else _parse_tokens(cleaned)
+    if not math.isfinite(result):
+        raise DurationRangeError("duration is not finite")
+    return result
 
 
 def parse_timedelta(
@@ -41,7 +50,7 @@ def parse_timedelta(
     try:
         return timedelta(seconds=parse(text))
     except OverflowError as exc:
-        raise DurationError(f"duration out of range: {text!r}") from exc
+        raise DurationError("duration out of range") from exc
 
 
 def _parse_tokens(text: str) -> float:
@@ -54,31 +63,34 @@ def _parse_tokens(text: str) -> float:
         symbol = match.group(2).lower()
         size = SECONDS_BY_UNIT.get(symbol)
         if size is None:
-            raise DurationError(f"unknown unit {symbol!r} in {text!r}")
+            raise DurationError("unknown unit")
         if symbol in seen:
-            raise DurationError(f"unit {symbol!r} repeated in {text!r}")
+            raise DurationError("unit repeated")
         seen.add(symbol)
         total += float(match.group(1)) * size
         position = match.end()
     if position != len(text) or not seen:
-        raise DurationError(f"cannot parse duration {text!r}")
+        raise DurationError("cannot parse duration")
     return total
 
 
 def _parse_clock(text: str) -> float:
     parts = text.split(":")
     if len(parts) not in (2, 3):
-        raise DurationError(f"cannot parse clock duration {text!r}")
+        raise DurationError("cannot parse clock duration")
     *lead, last = parts
     total = 0.0
     for field in lead:
         if not field.isdigit():
-            raise DurationError(f"cannot parse clock duration {text!r}")
-        total = total * 60 + int(field)
+            raise DurationError("cannot parse clock duration")
+        try:
+            total = total * 60 + float(field)
+        except ValueError as exc:
+            raise DurationError("cannot parse clock duration") from exc
     try:
         seconds = float(last)
     except ValueError as exc:
-        raise DurationError(f"cannot parse clock duration {text!r}") from exc
+        raise DurationError("cannot parse clock duration") from exc
     if seconds < 0:
-        raise DurationError(f"negative seconds in {text!r}")
+        raise DurationError("negative seconds")
     return total * 60 + seconds

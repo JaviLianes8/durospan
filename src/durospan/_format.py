@@ -11,7 +11,11 @@ from ._units import UNITS
 
 
 def format(seconds: float, *, style: Style = "token") -> str:
-    """Render ``seconds`` as a duration string in the given ``style``."""
+    """Render ``seconds`` as a duration string in the given ``style``.
+
+    >>> format(90.5, style="clock")
+    '00:01:30.5'
+    """
     value = _finite_non_negative(seconds)
     if style == "clock":
         return _clock(value)
@@ -19,20 +23,24 @@ def format(seconds: float, *, style: Style = "token") -> str:
         return _tokens(value, separator=" ")
     if style == "compact":
         return _tokens(value, separator="")
-    raise DurationError(f"unknown style {style!r}")
+    raise DurationError("unknown style")
 
 
 def format_timedelta(delta: timedelta, *, style: Style = "token") -> str:
-    """Render a :class:`datetime.timedelta` in the given ``style``."""
+    """Render a :class:`datetime.timedelta` in the given ``style``.
+
+    >>> format_timedelta(timedelta(hours=2, minutes=30), style="compact")
+    '2h30m'
+    """
     return format(delta.total_seconds(), style=style)
 
 
 def _finite_non_negative(seconds: float) -> float:
     value = float(seconds)
     if math.isnan(value) or math.isinf(value):
-        raise DurationError(f"not a finite duration: {seconds!r}")
+        raise DurationError("not a finite duration")
     if value < 0:
-        raise DurationError(f"negative duration: {seconds!r}")
+        raise DurationError("negative duration")
     return value
 
 

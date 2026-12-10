@@ -26,11 +26,18 @@ durospan.format(102600)  # "1d 4h 30m"   (default token style)
 durospan.format(102600, style="compact")  # "1d4h30m"
 durospan.format(102600, style="clock")  # "28:30:00"
 durospan.format(90.5, style="clock")  # "00:01:30.5"
+td = durospan.parse_timedelta("1h 30m")
 durospan.format_timedelta(td, style="clock")
 
-# The two directions share one grammar, so the trip is lossless:
-durospan.parse(durospan.format(seconds)) == seconds
+# The legacy float interface uses ordinary decimal duration strings.
+seconds = 90.5
+assert durospan.parse(durospan.format(seconds)) == seconds
 ```
+
+For exact round trips with up to nine fractional digits, use the integer nanosecond
+API below. For very small floats, legacy token and compact output can contain
+scientific notation that the parser does not accept. Legacy clock output can lose
+precision instead (for example, 1e-10 seconds can parse back as zero).
 
 Bad input raises `durospan.DurationError` (a `ValueError`): unknown units, repeated
 units, trailing junk, negatives and non-finite values are all rejected.
@@ -68,7 +75,7 @@ durospan.find_durations("retry in 5 minutes, give up after 2 h 30 min")
 Dialects: `human`, `go` (`time.ParseDuration` and `Duration.String`, bit for bit),
 `iso8601`, `systemd` (`systemd.time(7)`) and `prometheus` (`model.ParseDuration`). Errors
 are typed (`DurationSyntaxError`, `DurationRangeError`, `AmbiguousDurationError`) and
-carry the position of the bad token; `explain()` draws a caret under it.
+carry a position when the parser can locate a bad token; `explain()` returns the diagnostic without echoing the input.
 
 ## Command line
 
@@ -79,7 +86,7 @@ durospan humanize 5400s --long                       # 1 hour, 30 minutes
 durospan find app.log --dialect go
 ```
 
-See [GUIDE.md](GUIDE.md) for every dialect, the exactness rules and the sources the test
+See [GUIDE.md](https://github.com/JaviLianes8/durospan/blob/main/GUIDE.md) for every dialect, the exactness rules and the sources the test
 vectors come from.
 
 ## Why
@@ -88,21 +95,24 @@ Python makes you choose one direction or a kitchen sink:
 
 - `pytimeparse` parses `"1h30m"` into seconds but cannot format a number back.
 - `humanize` formats a number into prose but cannot parse it back.
-- `humanfriendly` does both, but it is a broad grab-bag of terminal helpers whose last
-  release was in 2021 and which is not typed.
+- `humanfriendly` parses and formats durations alongside other terminal helpers.
+  Durospan focuses on duration conversion between dialects.
 - `pydura` does both with nanosecond precision, but it requires Python 3.14+.
 
 `durospan` is the small, focused piece in the middle: one shared unit table drives both
-the parser and the formatter, so a value survives the round trip, and it is fully typed,
+the parser and formatter. The package is fully typed,
 `py.typed`, zero-dependency and runs on Python 3.10+. Three output styles cover the common
 shapes: `token` (`1d 4h 30m`), `compact` (`1d4h30m`) and `clock` (`HH:MM:SS`), and clock
-text is accepted on input as well. On top of that it speaks the formats that Go,
-ISO 8601, systemd and Prometheus emit, exactly, so a value can move between a Go config,
-a systemd unit and a Prometheus rule without drifting.
+text is accepted on input as well. The nanosecond API converts between the documented subsets of Go, ISO 8601,
+systemd and Prometheus without losing precision when the target can represent the
+value. See the [dialect guide](https://github.com/JaviLianes8/durospan/blob/main/GUIDE.md)
+for limits and the systemd nanosecond extension.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+For release notes, see the [changelog](https://github.com/JaviLianes8/durospan/blob/main/CHANGELOG.md).
+
+MIT. See [LICENSE](https://github.com/JaviLianes8/durospan/blob/main/LICENSE).
 
 ## Links
 

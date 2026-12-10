@@ -64,7 +64,7 @@ def find_durations(
     """
     _check_dialect(dialect)
     if not isinstance(text, str):
-        raise DurationError(f"expected text, got {type(text).__name__}")
+        raise DurationError("expected text")
     found = []
     for match in _PATTERNS[dialect].finditer(text):
         candidate = match.group(0)

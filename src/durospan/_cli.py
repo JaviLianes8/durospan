@@ -7,10 +7,10 @@ import io
 import sys
 from collections.abc import Sequence
 from datetime import date, datetime
-from decimal import Decimal
-from typing import NoReturn
+from typing import NoReturn, Protocol
 
 from ._api import DIALECTS, convert, parse_ns
+from ._cli_output import ClosedOutput, write_output
 from ._errors import DurationError
 from ._find import find_durations
 from ._humanize import _INDEX, humanize
@@ -27,15 +27,28 @@ EPILOG = """examples:
   echo "retry in 5 minutes" | durospan find      # 9  18  300000000000  5 minutes
 
 dialects: human (default), go, iso8601, systemd, prometheus
-errors are printed to stderr with a caret under the bad token; the exit status is 1."""
+errors are printed to stderr without repeating the input; the exit status is 1."""
 
 _SCALE = {"ns": 0, "us": -3, "ms": -6, "s": -9}
 
 
+class _Writable(Protocol):
+    def write(self, text: str, /) -> object: ...
+
+
 class _Parser(argparse.ArgumentParser):
+    def _print_message(self, message: str | None, file: _Writable | None = None) -> None:
+        if message:
+            target = sys.stderr if file is None else file
+            if target is sys.stdout:
+                write_output(message)
+            else:
+                target.write(message)
+
     def error(self, message: str) -> NoReturn:
         self.print_usage(sys.stderr)
-        self.exit(1, f"{self.prog}: error: {message}\n")
+        reason = "invalid choice" if "invalid choice:" in message else "invalid arguments"
+        self.exit(1, f"{self.prog}: error: {reason}; see --help\n")
 
 
 def _reference(value: str) -> date:
@@ -45,7 +58,7 @@ def _reference(value: str) -> date:
         cleaned = value[:-1] + "+00:00" if value.endswith(("Z", "z")) else value
         return datetime.fromisoformat(cleaned.replace(" ", "T", 1))
     except ValueError as exc:
-        raise argparse.ArgumentTypeError(f"not an ISO date: {value!r}") from exc
+        raise argparse.ArgumentTypeError("not an ISO date") from exc
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -119,7 +132,7 @@ def _run(args: argparse.Namespace) -> list[str]:
         ns = parse_ns(args.text, dialect=args.dialect, reference=args.reference)
         if args.unit == "ns":
             return [str(ns)]
-        return [format(Decimal(ns).scaleb(_SCALE[args.unit]).normalize(), "f")]
+        return [_format_scaled(ns, _SCALE[args.unit])]
     if args.command == "convert":
         return [
             convert(args.text, source=args.source, target=args.target, reference=args.reference)
@@ -138,21 +151,36 @@ def _run(args: argparse.Namespace) -> list[str]:
     return [f"{m.start}\t{m.end}\t{m.ns}\t{m.text}" for m in matches]
 
 
+def _format_scaled(ns: int, exponent: int) -> str:
+    digits = -exponent
+    whole, frac = divmod(abs(ns), 10**digits)
+    sign = "-" if ns < 0 else ""
+    tail = str(frac).zfill(digits).rstrip("0") if frac else ""
+    return f"{sign}{whole}.{tail}" if tail else f"{sign}{whole}"
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the command line and return the exit status."""
     for stream in (sys.stdout, sys.stderr):
         # A Windows console code page must not turn a stray character into a crash.
         if isinstance(stream, io.TextIOWrapper):
             stream.reconfigure(errors="backslashreplace")
+    try:
+        return _main(argv)
+    except ClosedOutput:
+        return 1
+
+
+def _main(argv: Sequence[str] | None) -> int:
     args = build_parser().parse_args(argv)
     try:
         lines = _run(args)
     except DurationError as exc:
         print(f"durospan: error: {exc.explain()}", file=sys.stderr)
         return 1
-    except OSError as exc:
-        print(f"durospan: error: {exc}", file=sys.stderr)
+    except OSError:
+        print("durospan: error: could not read input", file=sys.stderr)
         return 1
     for line in lines:
-        print(line)
+        write_output(line + "\n")
     return 0
