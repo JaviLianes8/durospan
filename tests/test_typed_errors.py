@@ -44,8 +44,9 @@ def test_errors_without_a_location_explain_with_the_message_only() -> None:
 
 
 def test_overlong_input_is_refused_before_parsing() -> None:
-    with pytest.raises(durospan.DurationRangeError):
-        durospan.parse_ns("1" * 5000 + "s", dialect="go")
+    assert durospan.parse_ns("0" * 4094 + "1s", dialect="go") == 10**9
+    with pytest.raises(durospan.DurationRangeError, match="longer than 4096 characters"):
+        durospan.parse_ns("0" * 4095 + "1s", dialect="go")
 
 
 def test_human_values_beyond_timedelta_are_refused() -> None:
