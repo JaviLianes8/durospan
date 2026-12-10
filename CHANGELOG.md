@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-10
+
+- The duration parser and formatter use integer nanoseconds in the Go, ISO 8601,
+  systemd, Prometheus and human dialects. The 0.2.2 import names remain available.
+
 ## [0.2.2]
 
 ### Changed
