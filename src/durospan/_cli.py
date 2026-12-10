@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import io
+import os
+import stat
 import sys
 from collections.abc import Sequence
 from datetime import date, datetime
-from decimal import Decimal
-from typing import NoReturn
+from typing import NoReturn, Protocol
 
 from ._api import DIALECTS, convert, parse_ns
 from ._errors import DurationError
@@ -32,7 +34,19 @@ errors are printed to stderr without repeating the input; the exit status is 1."
 _SCALE = {"ns": 0, "us": -3, "ms": -6, "s": -9}
 
 
+class _Writable(Protocol):
+    def write(self, text: str, /) -> object: ...
+
+
 class _Parser(argparse.ArgumentParser):
+    def _print_message(self, message: str | None, file: _Writable | None = None) -> None:
+        if message:
+            target = sys.stderr if file is None else file
+            if target is sys.stdout:
+                _write_output(message)
+            else:
+                target.write(message)
+
     def error(self, message: str) -> NoReturn:
         self.print_usage(sys.stderr)
         reason = "invalid choice" if "invalid choice:" in message else "invalid arguments"
@@ -120,7 +134,7 @@ def _run(args: argparse.Namespace) -> list[str]:
         ns = parse_ns(args.text, dialect=args.dialect, reference=args.reference)
         if args.unit == "ns":
             return [str(ns)]
-        return [format(Decimal(ns).scaleb(_SCALE[args.unit]).normalize(), "f")]
+        return [_format_scaled(ns, _SCALE[args.unit])]
     if args.command == "convert":
         return [
             convert(args.text, source=args.source, target=args.target, reference=args.reference)
@@ -139,12 +153,50 @@ def _run(args: argparse.Namespace) -> list[str]:
     return [f"{m.start}\t{m.end}\t{m.ns}\t{m.text}" for m in matches]
 
 
+def _format_scaled(ns: int, exponent: int) -> str:
+    digits = -exponent
+    whole, frac = divmod(abs(ns), 10**digits)
+    sign = "-" if ns < 0 else ""
+    tail = str(frac).zfill(digits).rstrip("0") if frac else ""
+    return f"{sign}{whole}.{tail}" if tail else f"{sign}{whole}"
+
+
+class _ClosedOutput(Exception):
+    pass
+
+
+def _write_output(text: str) -> None:
+    try:
+        sys.stdout.write(text)
+        sys.stdout.flush()
+    except OSError as exc:
+        fd = sys.stdout.fileno()
+        if not isinstance(exc, BrokenPipeError) and not (
+            os.name == "nt" and exc.errno == errno.EINVAL and stat.S_ISFIFO(os.fstat(fd).st_mode)
+        ):
+            raise
+        # Redirect the stream before interpreter shutdown retries a failed buffered flush.
+        sink = os.open(os.devnull, os.O_WRONLY)
+        try:
+            os.dup2(sink, fd)
+        finally:
+            os.close(sink)
+        raise _ClosedOutput from None
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the command line and return the exit status."""
     for stream in (sys.stdout, sys.stderr):
         # A Windows console code page must not turn a stray character into a crash.
         if isinstance(stream, io.TextIOWrapper):
             stream.reconfigure(errors="backslashreplace")
+    try:
+        return _main(argv)
+    except _ClosedOutput:
+        return 1
+
+
+def _main(argv: Sequence[str] | None) -> int:
     args = build_parser().parse_args(argv)
     try:
         lines = _run(args)
@@ -155,5 +207,5 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("durospan: error: could not read input", file=sys.stderr)
         return 1
     for line in lines:
-        print(line)
+        _write_output(line + "\n")
     return 0

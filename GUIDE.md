@@ -30,7 +30,7 @@ The 0.1.0 functions `parse`, `parse_timedelta` (without `dialect`), `format` and
 | `systemd` | `2 h 30 min`, `1week 2days`, `5` | `2h 30min` | no | `timedelta` |
 | `prometheus` | `1w2d`, `90s`, `324ms` | `2w`, `23d1h` | no | int64 ns |
 
-Each parser rejects anything its reference rejects (numbers are ASCII digits only), and
+Each parser follows the documented subset below (numbers are ASCII digits only), and
 `parse_ns(format_duration(x))` equals `x` in every dialect for every value inside that
 dialect's range; `format_duration` refuses values outside it.
 
@@ -165,7 +165,8 @@ durospan parse --dialect go -- -1.5h                 # "--" before a leading min
 ```
 
 Errors go to stderr without echoing the input and the exit status is 1. `python -m durospan`
-works too.
+works too. If the reader closes a stdout pipe before durospan finishes writing,
+durospan exits with status 1 without a traceback.
 
 ## Sources
 

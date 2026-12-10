@@ -102,3 +102,52 @@ def test_find_survives_bytes_that_are_not_utf8(
 def test_reference_accepts_a_utc_timestamp(capsys: pytest.CaptureFixture[str]) -> None:
     argv = ["parse", "P1M", "-d", "iso8601", "-r", "2024-01-31 10:00:00Z", "-u", "s"]
     assert _run(capsys, *argv)[1] == "2505600\n"
+
+
+@pytest.mark.parametrize(
+    ("unit", "expected"),
+    [
+        ("ns", "-12345678901"),
+        ("us", "-12345678.901"),
+        ("ms", "-12345.678901"),
+        ("s", "-12.345678901"),
+    ],
+)
+def test_unit_output_under_decimal_traps(
+    capsys: pytest.CaptureFixture[str], unit: str, expected: str
+) -> None:
+    from decimal import Inexact, localcontext
+
+    with localcontext() as context:
+        context.prec = 4
+        context.traps[Inexact] = True
+        assert _run(capsys, "parse", "-d", "go", "-u", unit, "--", "-12.345678901s") == (
+            0,
+            expected + "\n",
+            "",
+        )
+        assert not any(context.flags.values())
+
+
+@pytest.mark.parametrize("argv", [["parse", "1s"], ["--help"], ["--version"]])
+@pytest.mark.parametrize("flags", [[], ["-u"]])
+def test_closed_stdout_pipe(argv: list[str], flags: list[str]) -> None:
+    import os
+    import subprocess
+    import sys
+
+    env = dict(os.environ, PYTHONPATH=os.path.abspath("src"))
+    read_end, write_end = os.pipe()
+    try:
+        os.close(read_end)
+        result = subprocess.run(
+            [sys.executable, *flags, "-m", "durospan", *argv],
+            stdout=write_end,
+            stderr=subprocess.PIPE,
+            env=env,
+            timeout=10,
+            check=False,
+        )
+    finally:
+        os.close(write_end)
+    assert (result.returncode, result.stderr) == (1, b"")
