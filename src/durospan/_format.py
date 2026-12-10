@@ -11,7 +11,11 @@ from ._units import UNITS
 
 
 def format(seconds: float, *, style: Style = "token") -> str:
-    """Render ``seconds`` as a duration string in the given ``style``."""
+    """Render ``seconds`` as a duration string in the given ``style``.
+
+    >>> format(90.5, style="clock")
+    '00:01:30.5'
+    """
     value = _finite_non_negative(seconds)
     if style == "clock":
         return _clock(value)
@@ -23,7 +27,11 @@ def format(seconds: float, *, style: Style = "token") -> str:
 
 
 def format_timedelta(delta: timedelta, *, style: Style = "token") -> str:
-    """Render a :class:`datetime.timedelta` in the given ``style``."""
+    """Render a :class:`datetime.timedelta` in the given ``style``.
+
+    >>> format_timedelta(timedelta(hours=2, minutes=30), style="compact")
+    '2h30m'
+    """
     return format(delta.total_seconds(), style=style)
 
 

@@ -35,8 +35,9 @@ assert durospan.parse(durospan.format(seconds)) == seconds
 ```
 
 For exact round trips with up to nine fractional digits, use the integer nanosecond
-API below. The legacy formatter can emit scientific notation for very small floats
-(e.g. 1e-10 seconds), which the legacy parser does not accept.
+API below. For very small floats, legacy token and compact output can contain
+scientific notation that the parser does not accept. Legacy clock output can lose
+precision instead (for example, 1e-10 seconds can parse back as zero).
 
 Bad input raises `durospan.DurationError` (a `ValueError`): unknown units, repeated
 units, trailing junk, negatives and non-finite values are all rejected.
@@ -74,7 +75,7 @@ durospan.find_durations("retry in 5 minutes, give up after 2 h 30 min")
 Dialects: `human`, `go` (`time.ParseDuration` and `Duration.String`, bit for bit),
 `iso8601`, `systemd` (`systemd.time(7)`) and `prometheus` (`model.ParseDuration`). Errors
 are typed (`DurationSyntaxError`, `DurationRangeError`, `AmbiguousDurationError`) and
-carry the position of the bad token; `explain()` returns the diagnostic without echoing the input.
+carry a position when the parser can locate a bad token; `explain()` returns the diagnostic without echoing the input.
 
 ## Command line
 
@@ -107,6 +108,8 @@ ISO 8601, systemd and Prometheus emit, exactly, so a value can move between a Go
 a systemd unit and a Prometheus rule without drifting.
 
 ## License
+
+For release notes, see the [changelog](https://github.com/JaviLianes8/durospan/blob/main/CHANGELOG.md).
 
 MIT. See [LICENSE](https://github.com/JaviLianes8/durospan/blob/main/LICENSE).
 

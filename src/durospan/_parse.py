@@ -16,7 +16,11 @@ _TOKEN = re.compile(r"\s*(\d+(?:\.\d+)?)\s*([a-zA-Z]+)\s*")
 
 
 def parse(text: str) -> float:
-    """Return the seconds described by ``text`` (e.g. ``"1d 4h30m"`` or ``"28:30:00"``)."""
+    """Return the seconds described by ``text``.
+
+    >>> parse("28:30:00")
+    102600.0
+    """
     if not isinstance(text, str):
         raise DurationError("expected text")
     check_length(text)
