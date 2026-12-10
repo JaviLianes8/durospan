@@ -48,7 +48,7 @@ dev = ["ruff", "mypy", "pytest", "build", "twine"]
 
 [project.urls]
 Homepage = "https://lianes8studio.com"
-Repository = "https://github.com/JaviLianes8/durospan"
+Source = "https://github.com/JaviLianes8/durospan"
 Issues = "https://github.com/JaviLianes8/durospan/issues"
 Changelog = "https://github.com/JaviLianes8/durospan/blob/main/CHANGELOG.md"
 LinkedIn = "https://www.linkedin.com/in/jlianes/"
