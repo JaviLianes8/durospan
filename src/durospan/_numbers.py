@@ -43,7 +43,7 @@ def scaled(whole: str, fraction: str, unit: int) -> int:
 
 
 def decimal_integer(digits: str) -> int:
-    """Read validated decimal digits without depending on Python’s int conversion limit."""
+    """Read validated decimal digits without depending on the Python integer conversion limit."""
     return int(Decimal(digits))
 
 
