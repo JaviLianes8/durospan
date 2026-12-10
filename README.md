@@ -1,5 +1,7 @@
 # durospan
 
+[![Lianes8 Certified](https://lianes8studio.com/certified/lianes8-certified-badge.svg)](https://lianes8studio.com/certified)
+
 Typed, zero-dependency round-trip between human durations and seconds, one grammar both ways.
 
 ## Install
