@@ -18,6 +18,8 @@ All notable changes to this project are documented here. The format follows
   Non-string inputs raise DurationError instead of AttributeError.
 - Decimal seconds remain exact regardless of the active decimal context.
 
+- The command exits with status 1 and no traceback when its output pipe closes.
+
 ## [0.2.2]
 
 ### Changed

@@ -3,16 +3,14 @@
 from __future__ import annotations
 
 import argparse
-import errno
 import io
-import os
-import stat
 import sys
 from collections.abc import Sequence
 from datetime import date, datetime
 from typing import NoReturn, Protocol
 
 from ._api import DIALECTS, convert, parse_ns
+from ._cli_output import ClosedOutput, write_output
 from ._errors import DurationError
 from ._find import find_durations
 from ._humanize import _INDEX, humanize
@@ -43,7 +41,7 @@ class _Parser(argparse.ArgumentParser):
         if message:
             target = sys.stderr if file is None else file
             if target is sys.stdout:
-                _write_output(message)
+                write_output(message)
             else:
                 target.write(message)
 
@@ -161,29 +159,6 @@ def _format_scaled(ns: int, exponent: int) -> str:
     return f"{sign}{whole}.{tail}" if tail else f"{sign}{whole}"
 
 
-class _ClosedOutput(Exception):
-    pass
-
-
-def _write_output(text: str) -> None:
-    try:
-        sys.stdout.write(text)
-        sys.stdout.flush()
-    except OSError as exc:
-        fd = sys.stdout.fileno()
-        if not isinstance(exc, BrokenPipeError) and not (
-            os.name == "nt" and exc.errno == errno.EINVAL and stat.S_ISFIFO(os.fstat(fd).st_mode)
-        ):
-            raise
-        # Redirect the stream before interpreter shutdown retries a failed buffered flush.
-        sink = os.open(os.devnull, os.O_WRONLY)
-        try:
-            os.dup2(sink, fd)
-        finally:
-            os.close(sink)
-        raise _ClosedOutput from None
-
-
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the command line and return the exit status."""
     for stream in (sys.stdout, sys.stderr):
@@ -192,7 +167,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             stream.reconfigure(errors="backslashreplace")
     try:
         return _main(argv)
-    except _ClosedOutput:
+    except ClosedOutput:
         return 1
 
 
@@ -207,5 +182,5 @@ def _main(argv: Sequence[str] | None) -> int:
         print("durospan: error: could not read input", file=sys.stderr)
         return 1
     for line in lines:
-        _write_output(line + "\n")
+        write_output(line + "\n")
     return 0
