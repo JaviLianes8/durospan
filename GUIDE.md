@@ -5,9 +5,10 @@ README has the short tour.
 
 ## The model: integer nanoseconds
 
-Every dialect parses into an exact `int` count of nanoseconds and formats from one.
-Nothing goes through `float`, so `9007199254740993ns` (2**53 + 1) and `0.1s` come back
-exactly. Use:
+Every dialect returns a count of nanoseconds as an integer, and the formatter starts
+from an integer without converting it to a float. The Go parser keeps a float64 step
+for fractional components to match Go. See the Go section below for where that can
+affect the result. Use:
 
 - `parse_ns(text, dialect=...)` for the exact integer,
 - `parse_seconds(text, dialect=...)` for an exact `Decimal` of seconds,
