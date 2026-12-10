@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 
 from ._errors import DurationRangeError, DurationSyntaxError, syntax_error
-from ._numbers import DAY, HOUR, INT64_MAX, MINUTE, MS, SECOND, WEEK
+from ._numbers import DAY, HOUR, INT64_MAX, MINUTE, MS, SECOND, WEEK, decimal_integer
 
 YEAR = 365 * DAY
 _UNITS: tuple[tuple[str, int], ...] = (
@@ -40,7 +40,7 @@ def parse(text: str) -> int:
     total = 0
     for (_, size), count in zip(_UNITS, match.groups(), strict=True):
         if count is not None:
-            total += int(count) * size
+            total += decimal_integer(count) * size
             if total > INT64_MAX:
                 raise DurationRangeError("duration out of range", text=text)
     return total

@@ -150,3 +150,31 @@ def test_bad_input_is_not_printed(dialect: durospan.Dialect, suffix: str) -> Non
     for diagnostic in (str(caught.value), caught.value.explain()):
         assert "private" not in diagnostic
         assert len(diagnostic) < 160
+
+
+@pytest.mark.parametrize("text", ["1:nan", "1:inf", "9" * 800 + "s", " " * 4097])
+def test_legacy_parser_refuses_nonfinite_and_overlong_input(text: str) -> None:
+    with pytest.raises(durospan.DurationRangeError):
+        durospan.parse(text)
+
+
+def test_legacy_parse_rejects_nontext() -> None:
+    with pytest.raises(durospan.DurationError, match="expected text"):
+        durospan.parse(None)  # type: ignore[arg-type]
+
+
+def test_exact_paths_do_not_depend_on_the_integer_string_limit() -> None:
+    import sys
+
+    if not hasattr(sys, "set_int_max_str_digits"):
+        pytest.skip("This Python does not expose the conversion limit")
+    old_limit = sys.get_int_max_str_digits()
+    try:
+        sys.set_int_max_str_digits(640)
+        assert durospan.parse_ns("0." + "0" * 700 + "1s", dialect="systemd") == 0
+        with pytest.raises(durospan.DurationRangeError):
+            durospan.parse_ns("9" * 700 + "h")
+        with pytest.raises(durospan.DurationRangeError):
+            durospan.format_duration(10**700)
+    finally:
+        sys.set_int_max_str_digits(old_limit)

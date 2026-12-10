@@ -95,6 +95,10 @@ month: pick the dialect that matches where the text came from.
 ## Converting
 
 ```python
+from datetime import date
+
+import durospan
+
 durospan.convert("2h45m30.5s", source="go", target="iso8601")  # 'PT2H45M30.5S'
 durospan.convert("P1M", source="iso8601", target="human", reference=date(2023, 2, 1))  # '4w'
 ```
@@ -105,6 +109,10 @@ cannot become a Prometheus duration. Those raise `DurationRangeError`.
 ## Humanizing
 
 ```python
+from datetime import timedelta
+
+import durospan
+
 durospan.humanize(3725 * 10**9)  # '1h 2m 5s'
 durospan.humanize(3725 * 10**9, precision=2)  # '1h 2m'
 durospan.humanize(3725 * 10**9, long=True)  # '1 hour, 2 minutes, 5 seconds'

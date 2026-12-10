@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import math
 import re
 from datetime import timedelta
 
 from ._api import Dialect, parse_ns
-from ._errors import DurationError
+from ._errors import DurationError, DurationRangeError
 from ._iso import Reference
-from ._numbers import to_timedelta
+from ._numbers import check_length, to_timedelta
 from ._units import SECONDS_BY_UNIT
 
 _TOKEN = re.compile(r"\s*(\d+(?:\.\d+)?)\s*([a-zA-Z]+)\s*")
@@ -16,12 +17,16 @@ _TOKEN = re.compile(r"\s*(\d+(?:\.\d+)?)\s*([a-zA-Z]+)\s*")
 
 def parse(text: str) -> float:
     """Return the seconds described by ``text`` (e.g. ``"1d 4h30m"`` or ``"28:30:00"``)."""
+    if not isinstance(text, str):
+        raise DurationError("expected text")
+    check_length(text)
     cleaned = text.strip()
     if not cleaned:
         raise DurationError("empty duration")
-    if ":" in cleaned:
-        return _parse_clock(cleaned)
-    return _parse_tokens(cleaned)
+    result = _parse_clock(cleaned) if ":" in cleaned else _parse_tokens(cleaned)
+    if not math.isfinite(result):
+        raise DurationRangeError("duration is not finite")
+    return result
 
 
 def parse_timedelta(
@@ -74,7 +79,10 @@ def _parse_clock(text: str) -> float:
     for field in lead:
         if not field.isdigit():
             raise DurationError("cannot parse clock duration")
-        total = total * 60 + int(field)
+        try:
+            total = total * 60 + float(field)
+        except ValueError as exc:
+            raise DurationError("cannot parse clock duration") from exc
     try:
         seconds = float(last)
     except ValueError as exc:

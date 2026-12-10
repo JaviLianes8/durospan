@@ -84,7 +84,8 @@ def parse_seconds(
     >>> parse_seconds("300ms", dialect="go")
     Decimal('0.300000000')
     """
-    return Decimal(parse_ns(text, dialect=dialect, reference=reference)).scaleb(-9)
+    seconds = Decimal(parse_ns(text, dialect=dialect, reference=reference)).as_tuple()
+    return Decimal((seconds.sign, seconds.digits, -9))
 
 
 def format_duration(value: int | timedelta, *, dialect: Dialect = "human") -> str:
@@ -104,9 +105,9 @@ def format_duration(value: int | timedelta, *, dialect: Dialect = "human") -> st
     _check_dialect(dialect)
     ns = _as_ns(value)
     if dialect in ("go", "prometheus"):
-        check_range(ns, str(value), INT64_MIN, INT64_MAX)
+        check_range(ns, None, INT64_MIN, INT64_MAX)
     else:
-        check_timedelta_range(ns, str(value))
+        check_timedelta_range(ns, None)
     return _FORMATTERS[dialect](ns)
 
 

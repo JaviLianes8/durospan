@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from ._errors import syntax_error
-from ._numbers import DAY, HOUR, MINUTE, MS, NS, SECOND, US, WEEK, scaled
+from ._numbers import DAY, HOUR, MINUTE, MS, NS, SECOND, US, WEEK, decimal_integer, scaled
 from ._tokens import Grammar, scan
 
 _SPELLINGS: dict[int, tuple[str, ...]] = {
@@ -67,10 +67,14 @@ def _clock(text: str, start: int) -> int:
         raise syntax_error("expected H:MM:SS or M:SS", text, position, body or text)
     first, second, third, frac = match.groups()
     if third is None:
-        minutes, seconds = int(first), int(second)
+        minutes, seconds = decimal_integer(first), decimal_integer(second)
         hours = 0
     else:
-        hours, minutes, seconds = int(first), int(second), int(third)
+        hours, minutes, seconds = (
+            decimal_integer(first),
+            decimal_integer(second),
+            decimal_integer(third),
+        )
     total = hours * HOUR + minutes * MINUTE + seconds * SECOND
     return total + scaled("0", frac or "", SECOND)
 

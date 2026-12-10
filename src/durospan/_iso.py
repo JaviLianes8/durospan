@@ -12,7 +12,7 @@ import re
 from datetime import date, datetime
 
 from ._errors import AmbiguousDurationError, DurationRangeError, DurationSyntaxError, syntax_error
-from ._numbers import DAY, HOUR, MINUTE, SECOND, WEEK, frac_digits, scaled
+from ._numbers import DAY, HOUR, MINUTE, SECOND, WEEK, decimal_integer, frac_digits, scaled
 
 Reference = date | datetime
 
@@ -81,7 +81,7 @@ def _calendar_part(
             position=match.start(key),
             token=token,
         )
-    months = int(fields.get("Y", "0")) * 12 + int(fields.get("M", "0"))
+    months = decimal_integer(fields.get("Y", "0")) * 12 + decimal_integer(fields.get("M", "0"))
     start = reference.date() if isinstance(reference, datetime) else reference
     end = add_months(start, sign * months)
     return sign * (end - start).days * DAY

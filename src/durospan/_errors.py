@@ -40,11 +40,27 @@ class DurationError(ValueError):
 
 
 class DurationSyntaxError(DurationError):
-    """The text does not follow the dialect's grammar (bad unit, junk, missing number)."""
+    """The text does not follow the dialect's grammar.
+
+    >>> import durospan
+    >>> try:
+    ...     durospan.parse_ns("1x")
+    ... except durospan.DurationSyntaxError as exc:
+    ...     print(exc.position)
+    1
+    """
 
 
 class DurationRangeError(DurationError):
-    """The value exists but cannot be held: overflow, input too long, or lost precision."""
+    """The value cannot be held, or the requested precision would be lost.
+
+    >>> import durospan
+    >>> try:
+    ...     durospan.format_duration(1, dialect="prometheus")
+    ... except durospan.DurationRangeError as exc:
+    ...     print(exc)
+    Prometheus durations have millisecond precision
+    """
 
 
 class AmbiguousDurationError(DurationError):
@@ -52,6 +68,13 @@ class AmbiguousDurationError(DurationError):
 
     Pass ``reference=`` (a ``datetime`` or ``date``) to resolve ISO 8601 years and months
     on the calendar; ``durospan`` never assumes a fixed length for them on its own.
+
+    >>> import durospan
+    >>> try:
+    ...     durospan.parse_ns("P1M", dialect="iso8601")
+    ... except durospan.AmbiguousDurationError as exc:
+    ...     print(exc.token)
+    1M
     """
 
 

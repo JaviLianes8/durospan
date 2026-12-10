@@ -14,6 +14,9 @@ All notable changes to this project are documented here. The format follows
 - Error messages no longer echo input or draw a caret. Code that needs to highlight
   a field can still use the exception’s text, token and zero-based position.
 
+- The legacy parser rejects non-finite results and inputs longer than 4096 characters.
+- Decimal seconds remain exact regardless of the active decimal context.
+
 ## [0.2.2]
 
 ### Changed

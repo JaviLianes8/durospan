@@ -26,11 +26,17 @@ durospan.format(102600)  # "1d 4h 30m"   (default token style)
 durospan.format(102600, style="compact")  # "1d4h30m"
 durospan.format(102600, style="clock")  # "28:30:00"
 durospan.format(90.5, style="clock")  # "00:01:30.5"
+td = durospan.parse_timedelta("1h 30m")
 durospan.format_timedelta(td, style="clock")
 
-# The two directions share one grammar, so the trip is lossless:
-durospan.parse(durospan.format(seconds)) == seconds
+# The legacy float interface uses ordinary decimal duration strings.
+seconds = 90.5
+assert durospan.parse(durospan.format(seconds)) == seconds
 ```
+
+For exact round trips with up to nine fractional digits, use the integer nanosecond
+API below. The legacy formatter can emit scientific notation for very small floats
+(e.g. 1e-10 seconds), which the legacy parser does not accept.
 
 Bad input raises `durospan.DurationError` (a `ValueError`): unknown units, repeated
 units, trailing junk, negatives and non-finite values are all rejected.
@@ -79,7 +85,7 @@ durospan humanize 5400s --long                       # 1 hour, 30 minutes
 durospan find app.log --dialect go
 ```
 
-See [GUIDE.md](GUIDE.md) for every dialect, the exactness rules and the sources the test
+See [GUIDE.md](https://github.com/JaviLianes8/durospan/blob/main/GUIDE.md) for every dialect, the exactness rules and the sources the test
 vectors come from.
 
 ## Why
@@ -88,8 +94,8 @@ Python makes you choose one direction or a kitchen sink:
 
 - `pytimeparse` parses `"1h30m"` into seconds but cannot format a number back.
 - `humanize` formats a number into prose but cannot parse it back.
-- `humanfriendly` does both, but it is a broad grab-bag of terminal helpers whose last
-  release was in 2021 and which is not typed.
+- `humanfriendly` parses and formats durations alongside other terminal helpers.
+  Durospan focuses on duration conversion between dialects.
 - `pydura` does both with nanosecond precision, but it requires Python 3.14+.
 
 `durospan` is the small, focused piece in the middle: one shared unit table drives both
@@ -102,7 +108,7 @@ a systemd unit and a Prometheus rule without drifting.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/JaviLianes8/durospan/blob/main/LICENSE).
 
 ## Links
 
